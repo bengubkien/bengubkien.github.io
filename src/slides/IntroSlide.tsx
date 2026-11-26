@@ -2,8 +2,6 @@
 import { VideoBackground } from '../components/VideoBackground';
 
 export function IntroSlide() {
-    const keywords = ['Control Theory', 'Battery Management', 'Machine Learning', 'Optimization'];
-
     return (
         <div className="relative w-full h-full overflow-hidden">
             <VideoBackground url="https://cdn.dribbble.com/userupload/11189487/file/original-5987e1a5800867c8a3b8db60b53bb6c7.mp4" />
@@ -15,7 +13,7 @@ export function IntroSlide() {
                     </h2>
 
                     <p className="text-[clamp(14px,3vw,20px)] md:text-[clamp(14px,1.1vw,20px)] opacity-75 leading-[1.6] mt-[16px] md:mt-[clamp(16px,2vw,32px)] max-w-full md:max-w-[90%]">
-                        I research and engineer advanced control systems for electric vehicle powertrains, hybrid energy storage, and battery management. My work bridges nonlinear control theory, robust optimization, and machine learning to solve real-world energy and mobility challenges.
+                        I research and engineer advanced control systems for electric vehicle powertrains, hybrid energy storage, and battery management. My work bridges nonlinear control theory, robust optimization, model order reduction, and machine learning, including reduced-order thermal models that make battery management practical in real time, to solve real-world energy and mobility challenges.
                     </p>
 
                     <div className="flex items-center gap-[clamp(16px,4vw,48px)] md:gap-[clamp(24px,3vw,48px)] mt-[24px] md:mt-[clamp(24px,2.5vw,40px)]">
@@ -30,17 +28,6 @@ export function IntroSlide() {
                         </div>
                     </div>
 
-                    {/* Keyword pills */}
-                    <div className="flex flex-wrap gap-[clamp(8px,2vw,12px)] mt-[clamp(20px,3vw,36px)]">
-                        {keywords.map((kw) => (
-                            <span
-                                key={kw}
-                                className="bg-white/[0.06] border border-white/[0.1] rounded-full px-[clamp(14px,3vw,20px)] py-[clamp(6px,1.5vw,10px)] text-[clamp(11px,2.5vw,14px)] md:text-[clamp(11px,0.8vw,14px)] text-white/70 font-medium tracking-wide"
-                            >
-                                {kw}
-                            </span>
-                        ))}
-                    </div>
                 </div>
             </div>
         </div>
