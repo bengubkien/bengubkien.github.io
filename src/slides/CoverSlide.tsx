@@ -1,11 +1,6 @@
-
-import { VideoBackground } from '../components/VideoBackground';
-
 export function CoverSlide() {
     return (
         <div className="relative w-full h-full overflow-hidden">
-            <VideoBackground url="https://cdn.dribbble.com/userupload/19479288/file/original-2fe56320d01f1d5808904309aa3af385.mp4" />
-
             <div className="relative z-10 w-full h-full flex flex-col p-[4%]">
                 {/* Center Content */}
                 <main className="flex-1 flex flex-col items-center justify-center -translate-y-[3%] text-center px-4">

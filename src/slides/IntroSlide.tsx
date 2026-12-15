@@ -1,11 +1,6 @@
-
-import { VideoBackground } from '../components/VideoBackground';
-
 export function IntroSlide() {
     return (
         <div className="relative w-full h-full overflow-hidden">
-            <VideoBackground url="https://cdn.dribbble.com/userupload/11189487/file/original-5987e1a5800867c8a3b8db60b53bb6c7.mp4" />
-
             <div className="relative z-10 w-full h-full flex flex-col justify-center p-[6%] overflow-y-auto pb-[20%] md:pb-[6%]">
                 <div className="flex flex-col items-start w-full max-w-[65%] md:max-w-[55%] mt-auto md:mt-0">
                     <h2 className="text-[clamp(32px,7vw,72px)] md:text-[clamp(32px,4vw,72px)] tracking-[-0.03em] leading-[1.05] font-bold">

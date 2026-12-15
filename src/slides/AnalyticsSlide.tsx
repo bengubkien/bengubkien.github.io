@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { VideoBackground } from '../components/VideoBackground';
 import { ExternalLink } from 'lucide-react';
 
 interface Publication {
@@ -40,10 +39,8 @@ export function ResearchSlide() {
 
     return (
         <div className="relative w-full h-full overflow-hidden">
-            <VideoBackground url="https://cdn.dribbble.com/userupload/18230555/file/original-4337707c6074fa00350d1f13a028d5bc.mp4" />
-
-            {/* Dark scrim over video */}
-            <div className="absolute inset-0 bg-black/60 z-[1]" />
+            {/* Dark scrim over fluted glass */}
+            <div className="absolute inset-0 bg-black/45 z-[1]" />
 
             <div className="relative z-10 w-full h-full flex flex-col md:flex-row p-[6%] overflow-y-auto md:overflow-hidden pb-[20%] md:pb-[6%] gap-[8%] md:gap-[4%]">
 

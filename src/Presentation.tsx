@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { ChevronLeft, ChevronRight, Maximize } from 'lucide-react';
+import { FlutedGlassCanvas } from './components/FlutedGlassCanvas';
 
 interface PresentationProps {
     children: React.ReactNode[];
@@ -107,6 +108,12 @@ export function Presentation({ children }: PresentationProps) {
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
         >
+            {/* Persistent Full-Bleed Pearlescent Fluted Glass Background */}
+            <div className="absolute inset-0 z-0 pointer-events-none">
+                <FlutedGlassCanvas slideIndex={currentSlide} totalSlides={totalSlides} />
+                <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/20 to-black/45" />
+            </div>
+
             {/* Slides */}
             {React.Children.map(children, (child, index) => {
                 const isCurrent = index === currentSlide;
