@@ -11,7 +11,7 @@ export function CoverSlide() {
                         Bridging Control Theory &amp; Energy Tech
                     </p>
                     <p className="text-[clamp(16px,3vw,24px)] md:text-[clamp(14px,1vw,24px)] opacity-75 mt-[4%] md:mt-[2%] text-white">
-                        By Benjamin
+                        By Benjamín Gubkien
                     </p>
                 </main>
             </div>
