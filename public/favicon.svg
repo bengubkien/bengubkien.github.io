@@ -1,55 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
   <defs>
-    <clipPath id="orb-clip">
-      <circle cx="32" cy="32" r="28" />
-    </clipPath>
-
-    <!-- Base 3D obsidian-cobalt-pearl sphere shading -->
-    <radialGradient id="orb-base" cx="34%" cy="28%" r="72%" fx="30%" fy="24%">
-      <stop offset="0%" stop-color="#ffffff" />
-      <stop offset="22%" stop-color="#d4e7ff" />
-      <stop offset="48%" stop-color="#5d7bf7" />
-      <stop offset="76%" stop-color="#2c246b" />
-      <stop offset="100%" stop-color="#0b0d1a" />
+    <clipPath id="c2"><circle cx="32" cy="32" r="27"/></clipPath>
+    <radialGradient id="b2" cx="35%" cy="28%" r="72%" fx="32%" fy="25%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="34%" stop-color="#eef2fa"/>
+      <stop offset="68%" stop-color="#bfc7dc"/>
+      <stop offset="100%" stop-color="#7c839d"/>
     </radialGradient>
-
-    <!-- Iridescent orchid-violet & warm champagne thin-film refraction -->
-    <radialGradient id="orb-pearl-warm" cx="76%" cy="68%" r="62%">
-      <stop offset="0%" stop-color="#ffd5b0" stop-opacity="0.95" />
-      <stop offset="32%" stop-color="#ec9ce0" stop-opacity="0.72" />
-      <stop offset="65%" stop-color="#7c52f4" stop-opacity="0.28" />
-      <stop offset="100%" stop-color="#7c52f4" stop-opacity="0" />
+    <radialGradient id="i2a" cx="76%" cy="68%" r="58%">
+      <stop offset="0%" stop-color="#f5dcd0" stop-opacity="0.65"/>
+      <stop offset="48%" stop-color="#dcd0f2" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#dcd0f2" stop-opacity="0"/>
     </radialGradient>
-
-    <!-- Glacier cyan lower-left caustic bounce -->
-    <radialGradient id="orb-cyan-bounce" cx="22%" cy="80%" r="54%">
-      <stop offset="0%" stop-color="#8ae2ff" stop-opacity="0.88" />
-      <stop offset="45%" stop-color="#3c82f6" stop-opacity="0.35" />
-      <stop offset="100%" stop-color="#3c82f6" stop-opacity="0" />
+    <radialGradient id="i2b" cx="24%" cy="76%" r="52%">
+      <stop offset="0%" stop-color="#c4e0ff" stop-opacity="0.52"/>
+      <stop offset="100%" stop-color="#c4e0ff" stop-opacity="0"/>
     </radialGradient>
-
-    <!-- Glossy studio top-left specular highlight -->
-    <radialGradient id="orb-spec" cx="32%" cy="24%" r="36%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96" />
-      <stop offset="42%" stop-color="#ffffff" stop-opacity="0.38" />
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
-    </radialGradient>
-
-    <!-- Subtle top-to-bottom glass rim reflection -->
-    <linearGradient id="orb-rim" x1="16" y1="6" x2="48" y2="58" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.65" />
-      <stop offset="50%" stop-color="#c4b5fd" stop-opacity="0.25" />
-      <stop offset="100%" stop-color="#1e293b" stop-opacity="0.45" />
+    <linearGradient id="r2" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#47506a" stop-opacity="0.35"/>
     </linearGradient>
   </defs>
-
-  <g clip-path="url(#orb-clip)">
-    <circle cx="32" cy="32" r="28" fill="url(#orb-base)" />
-    <circle cx="32" cy="32" r="28" fill="url(#orb-pearl-warm)" />
-    <circle cx="32" cy="32" r="28" fill="url(#orb-cyan-bounce)" />
-    <ellipse cx="23" cy="20" rx="13" ry="9" transform="rotate(-28 23 20)" fill="url(#orb-spec)" />
+  <g clip-path="url(#c2)">
+    <circle cx="32" cy="32" r="27" fill="url(#b2)"/>
+    <circle cx="32" cy="32" r="27" fill="url(#i2a)"/>
+    <circle cx="32" cy="32" r="27" fill="url(#i2b)"/>
   </g>
-
-  <!-- Crisp outer glass edge so the orb stays sharp on both light and dark browser tabs -->
-  <circle cx="32" cy="32" r="27.4" stroke="url(#orb-rim)" stroke-width="1.2" />
+  <circle cx="32" cy="32" r="26.5" stroke="url(#r2)" stroke-width="1"/>
 </svg>
