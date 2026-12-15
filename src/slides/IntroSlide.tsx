@@ -19,16 +19,6 @@ const ANCHORS = [
 export function IntroSlide() {
     return (
         <div className="relative w-full h-full overflow-hidden">
-            {/* Soft radial readability gradient — keeps editorial typography crisp over animated fluted glass */}
-            <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 z-[1]"
-                style={{
-                    background:
-                        'radial-gradient(85% 75% at 32% 45%, rgba(0, 0, 0, 0.52) 0%, rgba(0, 0, 0, 0.24) 60%, rgba(0, 0, 0, 0.35) 100%)',
-                }}
-            />
-
             <div className="relative z-10 w-full h-full flex flex-col justify-start md:justify-center p-[6%] md:px-[8%] overflow-y-auto pt-[10%] md:pt-[6%] pb-[22%] md:pb-[6%] hide-scrollbar">
                 <div className="w-full max-w-6xl mx-auto flex flex-col items-start my-auto">
                     <span className="text-[11px] font-bold tracking-[0.22em] text-white/55 uppercase mb-4">

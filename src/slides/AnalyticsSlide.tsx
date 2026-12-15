@@ -39,9 +39,6 @@ export function ResearchSlide() {
 
     return (
         <div className="relative w-full h-full overflow-hidden">
-            {/* Dark scrim over fluted glass */}
-            <div className="absolute inset-0 bg-black/45 z-[1]" />
-
             <div className="relative z-10 w-full h-full flex flex-col md:flex-row p-[6%] overflow-y-auto md:overflow-hidden pb-[20%] md:pb-[6%] gap-[8%] md:gap-[4%]">
 
                 {/* Left Column: Context Text */}
