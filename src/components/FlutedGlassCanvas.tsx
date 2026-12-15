@@ -11,13 +11,10 @@ import type { SpringConfig } from '../hooks/useSpringValue';
 export interface FlutedGlassCanvasProps {
   slideIndex: number;
   totalSlides: number;
+  slideSpringStiffness?: number;
 }
 
-const SLIDE_SPRING_CONFIG: SpringConfig = {
-  stiffness: 96,
-  mass: 1,
-  precision: 0.0002,
-};
+const DEFAULT_SLIDE_STIFFNESS = 96;
 
 const MOUSE_SPRING_CONFIG: SpringConfig = {
   stiffness: 48,
@@ -435,6 +432,7 @@ function initFlutedGL(canvas: HTMLCanvasElement): FlutedProgramState | null {
 export function FlutedGlassCanvas({
   slideIndex,
   totalSlides,
+  slideSpringStiffness = DEFAULT_SLIDE_STIFFNESS,
 }: FlutedGlassCanvasProps): React.ReactElement {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -443,7 +441,11 @@ export function FlutedGlassCanvas({
 
   const maxSlide = Math.max(1, totalSlides - 1);
   const clampedTarget = Math.min(Math.max(slideIndex, 0), maxSlide);
-  const slideSpring = useSpringRef(clampedTarget, SLIDE_SPRING_CONFIG);
+  const slideSpring = useSpringRef(clampedTarget, {
+    stiffness: slideSpringStiffness,
+    mass: 1,
+    precision: 0.0002,
+  });
   const maxSlideRef = useRef<number>(maxSlide);
 
   useEffect(() => {
