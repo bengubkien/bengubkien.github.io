@@ -16,6 +16,12 @@ const SLIDE_SCRIM_OPACITY = [0.12, 0.28, 0.44, 0.14];
 
 export function Presentation({ children }: PresentationProps) {
     const [[currentSlide, direction], setSlideState] = useState<[number, number]>([0, 1]);
+    const [hasNavigated, setHasNavigated] = useState(false);
+    const [isCoarsePointer, setIsCoarsePointer] = useState(() =>
+        typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+            ? window.matchMedia('(pointer: coarse)').matches
+            : false
+    );
     const [controlsVisible, setControlsVisible] = useState(true);
     const prefersReducedMotion = useReducedMotion();
 
@@ -23,8 +29,18 @@ export function Presentation({ children }: PresentationProps) {
     const totalSlides = slides.length;
     const containerRef = useRef<HTMLDivElement>(null);
     const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const lastWheelNavRef = useRef<number>(0);
+
+    useEffect(() => {
+        if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+        const mq = window.matchMedia('(pointer: coarse)');
+        const onChange = (e: MediaQueryListEvent) => setIsCoarsePointer(e.matches);
+        mq.addEventListener('change', onChange);
+        return () => mq.removeEventListener('change', onChange);
+    }, []);
 
     const goToSlide = useCallback((target: number) => {
+        setHasNavigated(true);
         setSlideState(([prev]) => {
             if (target === prev) return [prev, 1];
             return [target, target > prev ? 1 : -1];
@@ -32,10 +48,12 @@ export function Presentation({ children }: PresentationProps) {
     }, []);
 
     const nextSlide = useCallback(() => {
+        setHasNavigated(true);
         setSlideState(([prev]) => [(prev + 1) % totalSlides, 1]);
     }, [totalSlides]);
 
     const prevSlide = useCallback(() => {
+        setHasNavigated(true);
         setSlideState(([prev]) => [(prev - 1 + totalSlides) % totalSlides, -1]);
     }, [totalSlides]);
 
@@ -82,8 +100,10 @@ export function Presentation({ children }: PresentationProps) {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [nextSlide, prevSlide, toggleFullscreen]);
 
-    // Auto-hide controls
+    // Auto-hide controls on pointer devices; keep always visible on touch devices
     useEffect(() => {
+        if (isCoarsePointer) return;
+
         const handleMouseMove = () => {
             setControlsVisible(true);
             if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -99,24 +119,74 @@ export function Presentation({ children }: PresentationProps) {
             window.removeEventListener('mousemove', handleMouseMove);
             if (timeoutRef.current) clearTimeout(timeoutRef.current);
         };
-    }, []);
+    }, [isCoarsePointer]);
+
+    // Gentle, scroll-safe wheel / trackpad slide navigation
+    const handleWheel = useCallback(
+        (e: React.WheelEvent<HTMLDivElement>) => {
+            const now = Date.now();
+            if (now - lastWheelNavRef.current < 850) return;
+
+            const absX = Math.abs(e.deltaX);
+            const absY = Math.abs(e.deltaY);
+            const isHorizontal = absX > absY;
+
+            // Never hijack vertical scroll when inside a scrollable slide pane that still has room to scroll
+            if (!isHorizontal) {
+                let node = e.target as HTMLElement | null;
+                while (node && node !== containerRef.current) {
+                    const style = window.getComputedStyle(node);
+                    const scrollableY =
+                        (style.overflowY === 'auto' || style.overflowY === 'scroll') &&
+                        node.scrollHeight > node.clientHeight + 2;
+                    if (scrollableY) {
+                        const atTop = node.scrollTop <= 1;
+                        const atBottom = node.scrollTop + node.clientHeight >= node.scrollHeight - 2;
+                        if ((e.deltaY > 0 && !atBottom) || (e.deltaY < 0 && !atTop)) {
+                            return;
+                        }
+                    }
+                    node = node.parentElement;
+                }
+            }
+
+            const delta = isHorizontal ? e.deltaX : e.deltaY;
+            const threshold = isHorizontal ? 36 : 48;
+            if (Math.abs(delta) < threshold) return;
+
+            lastWheelNavRef.current = now;
+            if (delta > 0) {
+                nextSlide();
+            } else {
+                prevSlide();
+            }
+        },
+        [nextSlide, prevSlide]
+    );
 
     const touchStartX = useRef<number | null>(null);
+    const touchStartY = useRef<number | null>(null);
 
     const handleTouchStart = (e: React.TouchEvent) => {
         touchStartX.current = e.touches[0].clientX;
+        touchStartY.current = e.touches[0].clientY;
     };
 
     const handleTouchEnd = (e: React.TouchEvent) => {
-        if (touchStartX.current === null) return;
+        if (touchStartX.current === null || touchStartY.current === null) return;
         const touchEndX = e.changedTouches[0].clientX;
-        const diff = touchStartX.current - touchEndX;
-        if (diff > 50) {
-            nextSlide();
-        } else if (diff < -50) {
-            prevSlide();
+        const touchEndY = e.changedTouches[0].clientY;
+        const diffX = touchStartX.current - touchEndX;
+        const diffY = touchStartY.current - touchEndY;
+        if (Math.abs(diffX) > 50 && Math.abs(diffX) > Math.abs(diffY) * 1.2) {
+            if (diffX > 0) {
+                nextSlide();
+            } else {
+                prevSlide();
+            }
         }
         touchStartX.current = null;
+        touchStartY.current = null;
     };
 
     // Synchronized Horizontal Glide + Optical Focus Blur
@@ -154,11 +224,14 @@ export function Presentation({ children }: PresentationProps) {
     };
 
     const scrimOpacity = SLIDE_SCRIM_OPACITY[currentSlide] ?? 0.2;
+    const showNavBar = isCoarsePointer || controlsVisible;
+    const showFirstVisitHint = !hasNavigated && currentSlide === 0;
 
     return (
         <div
             ref={containerRef}
-            className="relative w-screen h-screen bg-black text-white overflow-hidden font-sans"
+            className="relative w-screen h-[100dvh] bg-black text-white overflow-hidden font-sans"
+            onWheel={handleWheel}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
         >
@@ -193,9 +266,21 @@ export function Presentation({ children }: PresentationProps) {
                 </AnimatePresence>
             </div>
 
+            {/* Subtle First-Visit Navigation Cue */}
+            <div
+                aria-hidden={!showFirstVisitHint}
+                className={`pointer-events-none fixed bottom-[calc(4%+42px)] left-1/2 -translate-x-1/2 z-40 transition-opacity duration-700 ${
+                    showFirstVisitHint ? 'opacity-100' : 'opacity-0'
+                }`}
+            >
+                <span className="text-[11px] font-medium tracking-[0.18em] uppercase text-white/40 whitespace-nowrap">
+                    {isCoarsePointer ? 'Swipe to explore' : 'Use ← → or scroll'}
+                </span>
+            </div>
+
             {/* Bottom navigation bar */}
             <div
-                className={`absolute bottom-[4%] left-[4%] right-[4%] flex items-center justify-between z-50 transition-opacity duration-300 ${controlsVisible ? 'opacity-100' : 'opacity-0'}`}
+                className={`absolute bottom-[4%] left-[4%] right-[4%] flex items-center justify-between z-50 transition-opacity duration-300 ${showNavBar ? 'opacity-100' : 'opacity-0'}`}
             >
                 {/* Left: Counter */}
                 <div className="text-[13px] text-white/50 tabular-nums font-medium tracking-wide">
@@ -210,6 +295,7 @@ export function Presentation({ children }: PresentationProps) {
                             type="button"
                             onClick={() => goToSlide(i)}
                             aria-label={`Go to slide ${i + 1}`}
+                            aria-current={i === currentSlide ? 'step' : undefined}
                             className={`h-[6px] rounded-full transition-all duration-300 cursor-pointer ${
                                 i === currentSlide
                                     ? 'w-[24px] bg-white/90'

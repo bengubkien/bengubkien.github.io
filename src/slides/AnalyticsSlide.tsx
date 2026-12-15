@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ExternalLink } from 'lucide-react';
+import { ChevronDown, ExternalLink } from 'lucide-react';
 
 interface Publication {
     status: string;
@@ -70,22 +70,37 @@ export function ResearchSlide() {
 
                                     {/* Card Block */}
                                     <div
+                                        role="button"
+                                        tabIndex={0}
+                                        aria-expanded={isExpanded}
                                         onClick={() => setExpandedIndex(isExpanded ? null : idx)}
-                                        className={`bg-white/[0.03] backdrop-blur-3xl rounded-2xl p-[clamp(20px,3vw,32px)] transition-all duration-500 cursor-pointer overflow-hidden border ${isExpanded
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' || e.key === ' ') {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                setExpandedIndex(isExpanded ? null : idx);
+                                            }
+                                        }}
+                                        className={`group/card bg-white/[0.03] backdrop-blur-3xl rounded-2xl p-[clamp(20px,3vw,32px)] transition-all duration-500 cursor-pointer overflow-hidden border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${isExpanded
                                             ? 'border-white/[0.2] shadow-[0_8px_32px_rgba(0,0,0,0.5)] scale-[1.02] bg-white/[0.06]'
                                             : isDimmed
                                                 ? 'border-white/[0.04] opacity-40 hover:opacity-60 scale-[0.98]'
                                                 : 'border-white/[0.08] hover:bg-white/[0.05] hover:border-white/[0.15]'
                                             }`}
                                     >
-                                        <div className="text-[10px] md:text-[11px] font-bold tracking-[0.2em] text-white/60 mb-[16px] md:mb-[20px] uppercase flex items-center">
-                                            {pub.status}
-                                            {isExpanded && (
-                                                <>
-                                                    <span className="text-white/30 mx-2">·</span>
-                                                    <span className="text-white/50">{pub.year}</span>
-                                                </>
-                                            )}
+                                        <div className="text-[10px] md:text-[11px] font-bold tracking-[0.2em] text-white/60 mb-[16px] md:mb-[20px] uppercase flex items-center justify-between gap-4">
+                                            <div className="flex items-center">
+                                                {pub.status}
+                                                <span className="text-white/30 mx-2">·</span>
+                                                <span className="text-white/50">{pub.year}</span>
+                                            </div>
+                                            <span className="inline-flex items-center gap-1.5 text-[10px] font-medium tracking-[0.14em] text-white/45 group-hover/card:text-white/80 transition-colors">
+                                                <span>{isExpanded ? 'Hide' : 'Abstract'}</span>
+                                                <ChevronDown
+                                                    size={13}
+                                                    className={`transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`}
+                                                />
+                                            </span>
                                         </div>
 
                                         <h3 className="text-[clamp(16px,2vw,22px)] font-bold text-white leading-[1.4] mb-[12px] md:mb-[16px]">
