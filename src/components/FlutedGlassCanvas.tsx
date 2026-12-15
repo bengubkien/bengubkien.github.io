@@ -118,34 +118,36 @@ vec3 evalRipple(vec2 uv, vec4 rip, float aspect) {
 vec3 samplePearlescentLiquid(vec2 p, float t, float slideProgress) {
   vec3 obsidian = vec3(0.008, 0.009, 0.015);
 
-  // Seamless panoramic horizontal coordinate across all 4 slides
-  float wx = p.x * 2.05 + slideProgress * 1.48;
+  // Seamless panoramic horizontal coordinate + slow continuous breathing drift across flutes
+  float driftX = sin(t * 0.22) * 0.26 + t * 0.065;
+  float breathe = sin(t * 0.34) * 0.032;
+  float wx = p.x * 2.05 + slideProgress * 1.48 + driftX;
   float y = p.y;
 
-  // Smooth fluid domain warp for organic 3D silk & liquid-mercury drapery across full-height viewport
-  float n1 = vnoise(vec2(wx * 0.78 + t * 0.14, y * 1.45 - t * 0.09));
-  float n2 = vnoise(vec2(wx * 1.48 - t * 0.11 + n1 * 0.85, y * 2.20 + t * 0.12));
-  float warpX = (n1 - 0.5) * 0.26 + sin(y * 2.8 + wx * 0.65 + t * 0.22) * 0.13;
-  float warpY = (n2 - 0.5) * 0.16;
+  // Smooth fluid domain warp for slow, velvety 3D silk & liquid-mercury drapery
+  float n1 = vnoise(vec2(wx * 0.78 + t * 0.16, y * 1.45 - t * 0.11));
+  float n2 = vnoise(vec2(wx * 1.48 - t * 0.13 + n1 * 0.85, y * 2.20 + t * 0.14));
+  float warpX = (n1 - 0.5) * 0.28 + sin(y * 2.8 + wx * 0.65 + t * 0.26) * 0.14;
+  float warpY = (n2 - 0.5) * 0.17 + breathe;
 
   // Regional composition envelopes across the panoramic width:
   // Juxtaposes dramatic dark obsidian voids against varied cobalt, lavender-pearl, and copper-gold ribbons
-  float regionCobalt = smoothstep(-0.30, 0.58, cos(wx * 1.12 - 0.35 + t * 0.07));
-  float regionPearl  = smoothstep(0.05, 0.86, sin(wx * 1.02 - 1.15 - t * 0.06));
-  float regionCopper = smoothstep(0.16, 0.92, sin(wx * 1.32 - 2.30 + t * 0.08));
-  float regionVoid   = smoothstep(0.24, 0.90, sin(wx * 1.38 - 0.68 + t * 0.05)) * (1.0 - regionPearl * 0.68);
+  float regionCobalt = smoothstep(-0.30, 0.58, cos(wx * 1.12 - 0.35 + t * 0.09));
+  float regionPearl  = smoothstep(0.05, 0.86, sin(wx * 1.02 - 1.15 - t * 0.08));
+  float regionCopper = smoothstep(0.16, 0.92, sin(wx * 1.32 - 2.30 + t * 0.10));
+  float regionVoid   = smoothstep(0.24, 0.90, sin(wx * 1.38 - 0.68 + t * 0.07)) * (1.0 - regionPearl * 0.68);
 
   // --- RIBBON 1: Sculptural Midnight-Cobalt & Ice-Blue Chrome Wave ---
   float waveCobalt =
     0.34 +
-    0.24 * sin(wx * 1.35 + 0.55 + t * 0.26 + sin(wx * 0.58 - t * 0.14) * 1.05) +
-    0.08 * cos(wx * 2.30 - t * 0.20) +
-    warpY * 0.65;
+    0.24 * sin(wx * 1.35 + 0.55 + t * 0.30 + sin(wx * 0.58 - t * 0.16) * 1.05) +
+    0.08 * cos(wx * 2.30 - t * 0.23) +
+    warpY * 0.68;
   float dCob = y - waveCobalt;
   float cobUnder = (1.0 - smoothstep(-0.04, 0.06, dCob)) * exp(-max(-dCob, 0.0) * 3.2);
   float cobFold  = exp(-dCob * dCob * 52.0);
   float cobCrest = exp(-dCob * dCob * 360.0);
-  float cobSub   = exp(-pow(dCob + 0.15 + 0.04 * sin(wx * 2.0), 2.0) * 78.0);
+  float cobSub   = exp(-pow(dCob + 0.15 + 0.04 * sin(wx * 2.0 + t * 0.18), 2.0) * 78.0);
 
   vec3 cCobaltDeep  = vec3(0.042, 0.110, 0.450);
   vec3 cCobaltMid   = vec3(0.140, 0.370, 0.940);
@@ -160,25 +162,25 @@ vec3 samplePearlescentLiquid(vec2 p, float t, float slideProgress) {
 
   // --- RIBBON 2: Tall Sculptural Pearlescent Lavender / Orchid-Pink / Smoked-Chrome Veil ---
   float vx = wx + warpX;
-  float veilAxis = sin(vx * 2.05 + y * 2.25 - t * 0.28 + sin(y * 2.9 - vx * 0.85) * 0.85);
+  float veilAxis = sin(vx * 2.05 + y * 2.25 - t * 0.32 + sin(y * 2.9 - vx * 0.85 + t * 0.15) * 0.85);
   float veilRibbon = exp(-pow(veilAxis, 2.0) * 6.8);
   float veilSharp  = exp(-pow(veilAxis - 0.13, 2.0) * 34.0);
-  float veilSweep  = smoothstep(0.05, 0.85, 0.65 - abs(y - 0.46 - 0.18 * sin(wx * 1.15)));
+  float veilSweep  = smoothstep(0.05, 0.85, 0.65 - abs(y - 0.46 - 0.18 * sin(wx * 1.15 + t * 0.14)));
 
-  float mercuryFold = sin(vx * 2.85 - y * 2.45 + t * 0.22 + n2 * 1.7);
+  float mercuryFold = sin(vx * 2.85 - y * 2.45 + t * 0.26 + n2 * 1.7);
   float mercuryBody = exp(-pow(mercuryFold, 2.0) * 8.5);
   float mercuryEdge = exp(-pow(mercuryFold + 0.17, 2.0) * 44.0);
 
-  float iridPhase = wx * 0.30 + y * 0.52 + n1 * 0.44 + t * 0.05;
+  float iridPhase = wx * 0.30 + y * 0.52 + n1 * 0.44 + t * 0.095;
   vec3 iridTint = pearlescentSpectrum(iridPhase);
   vec3 cAmethyst  = vec3(0.45, 0.23, 0.90);
   vec3 cLavender  = vec3(0.76, 0.66, 0.98);
   vec3 cOrchid    = vec3(0.88, 0.60, 0.86);
   vec3 cChrome    = vec3(0.74, 0.80, 0.90);
 
-  float orchidMix = smoothstep(0.15, 0.85, 0.5 + 0.5 * sin(wx * 1.65 + y * 1.35 - t * 0.17));
+  float orchidMix = smoothstep(0.15, 0.85, 0.5 + 0.5 * sin(wx * 1.65 + y * 1.35 - t * 0.22));
   vec3 pearlTone = mix(mix(cAmethyst, cLavender, 0.58), cOrchid, orchidMix * 0.68);
-  pearlTone = mix(pearlTone, iridTint, 0.36);
+  pearlTone = mix(pearlTone, iridTint, 0.38);
 
   vec3 colPearl =
     pearlTone * (veilRibbon * 0.84 + mercuryBody * 0.38) * (0.45 + 0.65 * veilSweep) +
@@ -187,12 +189,12 @@ vec3 samplePearlescentLiquid(vec2 p, float t, float slideProgress) {
   // --- RIBBON 3: Warm Champagne / Rose-Gold / Molten Copper-Amber Liquid Curl ---
   float waveWarm =
     0.48 +
-    0.30 * sin(wx * 1.55 - 1.30 - t * 0.24 + cos(wx * 0.88 + t * 0.17) * 1.20) +
-    warpY * 0.85;
+    0.30 * sin(wx * 1.55 - 1.30 - t * 0.28 + cos(wx * 0.88 + t * 0.20) * 1.20) +
+    warpY * 0.88;
   float dWarm = y - waveWarm;
   float warmCurl   = exp(-dWarm * dWarm * 48.0);
   float warmRim    = exp(-pow(dWarm - 0.032, 2.0) * 290.0);
-  float warmPlume  = exp(-pow(sin(vx * 2.3 - y * 2.7 + 1.0 + t * 0.20), 2.0) * 14.0) * regionCopper * veilSweep;
+  float warmPlume  = exp(-pow(sin(vx * 2.3 - y * 2.7 + 1.0 + t * 0.24), 2.0) * 14.0) * regionCopper * veilSweep;
 
   vec3 cCopperDeep  = vec3(0.70, 0.28, 0.11);
   vec3 cAmberGold   = vec3(0.92, 0.56, 0.26);
@@ -230,7 +232,7 @@ void main() {
   float aspect = uResolution.x / max(uResolution.y, 1.0);
 
   float motionScale = mix(1.0, 0.06, uReducedMotion);
-  float t = uTime * 0.30 * motionScale;
+  float t = uTime * 0.34 * motionScale;
 
   // Slide-calibrated luminance (slightly calmer on Slide 2 Research for crystal-clear card readability)
   float s2 = smoothstep(1.0, 2.0, uSlideProgress) * (1.0 - smoothstep(2.0, 3.0, uSlideProgress));

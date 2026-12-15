@@ -9,9 +9,11 @@ interface PresentationProps {
 export function Presentation({ children }: PresentationProps) {
     const [currentSlide, setCurrentSlide] = useState(0);
     const [controlsVisible, setControlsVisible] = useState(true);
+    const [ripple, setRipple] = useState<{ x: number; y: number; id: number } | null>(null);
     const totalSlides = React.Children.count(children);
     const containerRef = useRef<HTMLDivElement>(null);
     const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const rippleIdRef = useRef(0);
 
     const nextSlide = useCallback(() => {
         setCurrentSlide((prev) => (prev + 1) % totalSlides);
@@ -101,16 +103,33 @@ export function Presentation({ children }: PresentationProps) {
         touchStartX.current = null;
     };
 
+    const handleStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
+        const target = e.target as HTMLElement | null;
+        if (target?.closest('button, a, [role="button"]')) return;
+        const rect = containerRef.current?.getBoundingClientRect();
+        if (!rect || rect.width <= 0 || rect.height <= 0) return;
+        setRipple({
+            x: (e.clientX - rect.left) / rect.width,
+            y: (e.clientY - rect.top) / rect.height,
+            id: ++rippleIdRef.current,
+        });
+    };
+
     return (
         <div
             ref={containerRef}
             className="relative w-screen h-screen bg-black text-white overflow-hidden font-sans"
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
+            onClick={handleStageClick}
         >
             {/* Persistent Full-Bleed Pearlescent Fluted Glass Background */}
             <div className="absolute inset-0 z-0 pointer-events-none">
-                <FlutedGlassCanvas slideIndex={currentSlide} totalSlides={totalSlides} />
+                <FlutedGlassCanvas
+                    slideIndex={currentSlide}
+                    totalSlides={totalSlides}
+                    ripple={ripple}
+                />
                 <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/20 to-black/45" />
             </div>
 
@@ -121,8 +140,8 @@ export function Presentation({ children }: PresentationProps) {
                 const isFuture = index > currentSlide;
 
                 let transform = 'scale(1)';
-                let opacity = isCurrent ? 1 : 0;
-                let pointerEvents: 'auto' | 'none' = isCurrent ? 'auto' : 'none';
+                const opacity = isCurrent ? 1 : 0;
+                const pointerEvents: 'auto' | 'none' = isCurrent ? 'auto' : 'none';
 
                 if (isPast) {
                     transform = 'scale(0.95)';
