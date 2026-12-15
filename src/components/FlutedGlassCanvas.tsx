@@ -11,7 +11,6 @@ import type { SpringConfig } from '../hooks/useSpringValue';
 export interface FlutedGlassCanvasProps {
   slideIndex: number;
   totalSlides: number;
-  ripple?: { x: number; y: number; id: number } | null;
 }
 
 const SLIDE_SPRING_CONFIG: SpringConfig = {
@@ -21,13 +20,12 @@ const SLIDE_SPRING_CONFIG: SpringConfig = {
 };
 
 const MOUSE_SPRING_CONFIG: SpringConfig = {
-  stiffness: 60,
+  stiffness: 48,
   mass: 1,
   precision: 0.0002,
 };
 
 const MAX_DPR = 2.5;
-const RIPPLE_MAX_AGE = 2.8;
 
 const VERTEX_SHADER_GL2 = `#version 300 es
 precision highp float;
@@ -53,8 +51,6 @@ uniform float uSlideNorm;
 uniform float uFluteCount;
 uniform vec2 uMouse;
 uniform float uMouseStrength;
-uniform vec4 uRipple0;
-uniform vec4 uRipple1;
 uniform float uReducedMotion;
 
 float hash21(vec2 p) {
@@ -96,58 +92,40 @@ vec3 acesFilmic(vec3 x) {
   return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
 }
 
-// Expanding circular liquid ripple: returns vec3(dispX, dispY, causticGlint)
-vec3 evalRipple(vec2 uv, vec4 rip, float aspect) {
-  if (rip.w < 0.5) return vec3(0.0);
-  float age = rip.z;
-  vec2 delta = (uv - rip.xy) * vec2(aspect, 1.0);
-  float dist = length(delta);
-  float radius = age * 0.72;
-  float ring = dist - radius;
-
-  float env = exp(-ring * ring * 44.0) * exp(-age * 1.18) * smoothstep(0.0, 0.035, age);
-  float wave = sin(ring * 36.0) * env;
-  vec2 dir = delta / max(dist, 0.001);
-  vec2 disp = dir * wave * 0.026 * vec2(1.0 / max(aspect, 0.5), 1.0);
-  float glint = abs(wave) * 1.15;
-  return vec3(disp, glint);
-}
-
 // Sculptural panoramic 3D pearlescent liquid-mercury & iridescent folded ribbon field
-// Uses wide panoramic coordinate wx so sliding across slides glides through varied chromatic zones
+// Flows gracefully and continuously across the fluted glass panes (~6–10s silky cycle)
 vec3 samplePearlescentLiquid(vec2 p, float t, float slideProgress) {
   vec3 obsidian = vec3(0.008, 0.009, 0.015);
 
-  // Seamless panoramic horizontal coordinate + slow continuous breathing drift across flutes
-  float driftX = sin(t * 0.22) * 0.26 + t * 0.065;
-  float breathe = sin(t * 0.34) * 0.032;
+  // Continuous, visibly silky horizontal flow + gentle organic breathing
+  float driftX = t * 0.19 + sin(t * 0.36) * 0.14;
+  float breathe = sin(t * 0.52) * 0.055;
   float wx = p.x * 2.05 + slideProgress * 1.48 + driftX;
   float y = p.y;
 
-  // Smooth fluid domain warp for slow, velvety 3D silk & liquid-mercury drapery
-  float n1 = vnoise(vec2(wx * 0.78 + t * 0.16, y * 1.45 - t * 0.11));
-  float n2 = vnoise(vec2(wx * 1.48 - t * 0.13 + n1 * 0.85, y * 2.20 + t * 0.14));
-  float warpX = (n1 - 0.5) * 0.28 + sin(y * 2.8 + wx * 0.65 + t * 0.26) * 0.14;
-  float warpY = (n2 - 0.5) * 0.17 + breathe;
+  // Smooth fluid domain warp for graceful 3D silk & liquid-mercury drapery
+  float n1 = vnoise(vec2(wx * 0.78 + t * 0.28, y * 1.45 - t * 0.20));
+  float n2 = vnoise(vec2(wx * 1.48 - t * 0.22 + n1 * 0.85, y * 2.20 + t * 0.24));
+  float warpX = (n1 - 0.5) * 0.28 + sin(y * 2.8 + wx * 0.65 + t * 0.48) * 0.14;
+  float warpY = (n2 - 0.5) * 0.18 + breathe;
 
-  // Regional composition envelopes across the panoramic width:
-  // Juxtaposes dramatic dark obsidian voids against varied cobalt, lavender-pearl, and copper-gold ribbons
-  float regionCobalt = smoothstep(-0.30, 0.58, cos(wx * 1.12 - 0.35 + t * 0.09));
-  float regionPearl  = smoothstep(0.05, 0.86, sin(wx * 1.02 - 1.15 - t * 0.08));
-  float regionCopper = smoothstep(0.16, 0.92, sin(wx * 1.32 - 2.30 + t * 0.10));
-  float regionVoid   = smoothstep(0.24, 0.90, sin(wx * 1.38 - 0.68 + t * 0.07)) * (1.0 - regionPearl * 0.68);
+  // Regional composition envelopes gliding smoothly across the panoramic width
+  float regionCobalt = smoothstep(-0.30, 0.58, cos(wx * 1.12 - 0.35 + t * 0.16));
+  float regionPearl  = smoothstep(0.05, 0.86, sin(wx * 1.02 - 1.15 - t * 0.14));
+  float regionCopper = smoothstep(0.16, 0.92, sin(wx * 1.32 - 2.30 + t * 0.18));
+  float regionVoid   = smoothstep(0.24, 0.90, sin(wx * 1.38 - 0.68 + t * 0.13)) * (1.0 - regionPearl * 0.68);
 
   // --- RIBBON 1: Sculptural Midnight-Cobalt & Ice-Blue Chrome Wave ---
   float waveCobalt =
-    0.34 +
-    0.24 * sin(wx * 1.35 + 0.55 + t * 0.30 + sin(wx * 0.58 - t * 0.16) * 1.05) +
-    0.08 * cos(wx * 2.30 - t * 0.23) +
+    0.36 +
+    0.24 * sin(wx * 1.35 + 0.55 + t * 0.58 + sin(wx * 0.58 - t * 0.32) * 1.05) +
+    0.08 * cos(wx * 2.30 - t * 0.44) +
     warpY * 0.68;
   float dCob = y - waveCobalt;
   float cobUnder = (1.0 - smoothstep(-0.04, 0.06, dCob)) * exp(-max(-dCob, 0.0) * 3.2);
   float cobFold  = exp(-dCob * dCob * 52.0);
   float cobCrest = exp(-dCob * dCob * 360.0);
-  float cobSub   = exp(-pow(dCob + 0.15 + 0.04 * sin(wx * 2.0 + t * 0.18), 2.0) * 78.0);
+  float cobSub   = exp(-pow(dCob + 0.15 + 0.04 * sin(wx * 2.0 + t * 0.38), 2.0) * 78.0);
 
   vec3 cCobaltDeep  = vec3(0.042, 0.110, 0.450);
   vec3 cCobaltMid   = vec3(0.140, 0.370, 0.940);
@@ -162,23 +140,23 @@ vec3 samplePearlescentLiquid(vec2 p, float t, float slideProgress) {
 
   // --- RIBBON 2: Tall Sculptural Pearlescent Lavender / Orchid-Pink / Smoked-Chrome Veil ---
   float vx = wx + warpX;
-  float veilAxis = sin(vx * 2.05 + y * 2.25 - t * 0.32 + sin(y * 2.9 - vx * 0.85 + t * 0.15) * 0.85);
+  float veilAxis = sin(vx * 2.05 + y * 2.25 - t * 0.62 + sin(y * 2.9 - vx * 0.85 + t * 0.30) * 0.85);
   float veilRibbon = exp(-pow(veilAxis, 2.0) * 6.8);
   float veilSharp  = exp(-pow(veilAxis - 0.13, 2.0) * 34.0);
-  float veilSweep  = smoothstep(0.05, 0.85, 0.65 - abs(y - 0.46 - 0.18 * sin(wx * 1.15 + t * 0.14)));
+  float veilSweep  = smoothstep(0.05, 0.85, 0.65 - abs(y - 0.46 - 0.18 * sin(wx * 1.15 + t * 0.28)));
 
-  float mercuryFold = sin(vx * 2.85 - y * 2.45 + t * 0.26 + n2 * 1.7);
+  float mercuryFold = sin(vx * 2.85 - y * 2.45 + t * 0.50 + n2 * 1.7);
   float mercuryBody = exp(-pow(mercuryFold, 2.0) * 8.5);
   float mercuryEdge = exp(-pow(mercuryFold + 0.17, 2.0) * 44.0);
 
-  float iridPhase = wx * 0.30 + y * 0.52 + n1 * 0.44 + t * 0.095;
+  float iridPhase = wx * 0.30 + y * 0.52 + n1 * 0.44 + t * 0.12;
   vec3 iridTint = pearlescentSpectrum(iridPhase);
   vec3 cAmethyst  = vec3(0.45, 0.23, 0.90);
   vec3 cLavender  = vec3(0.76, 0.66, 0.98);
   vec3 cOrchid    = vec3(0.88, 0.60, 0.86);
   vec3 cChrome    = vec3(0.74, 0.80, 0.90);
 
-  float orchidMix = smoothstep(0.15, 0.85, 0.5 + 0.5 * sin(wx * 1.65 + y * 1.35 - t * 0.22));
+  float orchidMix = smoothstep(0.15, 0.85, 0.5 + 0.5 * sin(wx * 1.65 + y * 1.35 - t * 0.40));
   vec3 pearlTone = mix(mix(cAmethyst, cLavender, 0.58), cOrchid, orchidMix * 0.68);
   pearlTone = mix(pearlTone, iridTint, 0.38);
 
@@ -189,12 +167,12 @@ vec3 samplePearlescentLiquid(vec2 p, float t, float slideProgress) {
   // --- RIBBON 3: Warm Champagne / Rose-Gold / Molten Copper-Amber Liquid Curl ---
   float waveWarm =
     0.48 +
-    0.30 * sin(wx * 1.55 - 1.30 - t * 0.28 + cos(wx * 0.88 + t * 0.20) * 1.20) +
+    0.30 * sin(wx * 1.55 - 1.30 - t * 0.54 + cos(wx * 0.88 + t * 0.38) * 1.20) +
     warpY * 0.88;
   float dWarm = y - waveWarm;
   float warmCurl   = exp(-dWarm * dWarm * 48.0);
   float warmRim    = exp(-pow(dWarm - 0.032, 2.0) * 290.0);
-  float warmPlume  = exp(-pow(sin(vx * 2.3 - y * 2.7 + 1.0 + t * 0.24), 2.0) * 14.0) * regionCopper * veilSweep;
+  float warmPlume  = exp(-pow(sin(vx * 2.3 - y * 2.7 + 1.0 + t * 0.46), 2.0) * 14.0) * regionCopper * veilSweep;
 
   vec3 cCopperDeep  = vec3(0.70, 0.28, 0.11);
   vec3 cAmberGold   = vec3(0.92, 0.56, 0.26);
@@ -215,7 +193,7 @@ vec3 samplePearlescentLiquid(vec2 p, float t, float slideProgress) {
   float darkPocket = regionVoid * smoothstep(0.12, 0.82, y) * (1.0 - warmRim * 0.82);
   col = mix(col, obsidian, clamp(darkPocket * 0.84, 0.0, 0.86));
 
-  // Soft vertical atmospheric vignette (keeps top & center-top obsidian deep and refined while letting luminous sweeps glow)
+  // Soft vertical atmospheric vignette
   float topCalm = smoothstep(0.68, 1.0, y);
   col = mix(col, obsidian, topCalm * 0.46);
 
@@ -231,8 +209,9 @@ void main() {
   vec2 uv = gl_FragCoord.xy / max(uResolution, vec2(1.0));
   float aspect = uResolution.x / max(uResolution.y, 1.0);
 
-  float motionScale = mix(1.0, 0.06, uReducedMotion);
-  float t = uTime * 0.34 * motionScale;
+  // Real-time graceful liquid motion (1.0x real seconds; calmed under prefers-reduced-motion)
+  float motionScale = mix(1.0, 0.12, uReducedMotion);
+  float t = uTime * motionScale;
 
   // Slide-calibrated luminance (slightly calmer on Slide 2 Research for crystal-clear card readability)
   float s2 = smoothstep(1.0, 2.0, uSlideProgress) * (1.0 - smoothstep(2.0, 3.0, uSlideProgress));
@@ -258,29 +237,23 @@ void main() {
   float stepPhaseX = sin(colIdx * 1.73 + 0.4) * (0.14 / fluteCount);
   float refractX = mix(uv.x, fluteCenter, 0.48) + lensWarpX - nx * (0.34 / fluteCount) + stepPhaseX;
 
-  float stepPhaseY = sin(colIdx * 2.15 + uSlideProgress * 0.95) * 0.030;
+  float stepPhaseY = sin(colIdx * 2.15 + uSlideProgress * 0.95 + t * 0.35) * 0.032;
   float refractY = clamp(uv.y - curvature * 0.055 + stepPhaseY, 0.0, 1.0);
 
   vec2 refractedUV = vec2(refractX, refractY);
 
-  // Interactive mouse refraction lens
+  // Delicate, subtle cursor glass parallax (no harsh distortion)
   vec2 mDelta = (uv - uMouse) * vec2(aspect, 1.0);
   float mDist = length(mDelta);
-  float mLens = exp(-mDist * mDist * 4.5) * uMouseStrength * mix(1.0, 0.25, uReducedMotion);
+  float mLens = exp(-mDist * mDist * 3.8) * uMouseStrength * mix(1.0, 0.25, uReducedMotion);
   vec2 mDir = mDelta / max(mDist, 0.001);
-  vec2 mouseDisp = mDir * mLens * 0.032 * vec2(1.0 / max(aspect, 0.5), 1.0);
-  float mouseGlow = exp(-mDist * mDist * 6.8) * uMouseStrength;
+  vec2 mouseDisp = mDir * mLens * 0.014 * vec2(1.0 / max(aspect, 0.5), 1.0);
+  float mouseGlow = exp(-mDist * mDist * 6.0) * uMouseStrength;
 
-  // Dual overlapping click ripples
-  vec3 rip0 = evalRipple(uv, uRipple0, aspect);
-  vec3 rip1 = evalRipple(uv, uRipple1, aspect);
-  vec2 rippleDisp = (rip0.xy + rip1.xy) * mix(1.0, 0.35, uReducedMotion);
-  float rippleGlint = (rip0.z + rip1.z) * mix(1.0, 0.45, uReducedMotion);
-
-  refractedUV += mouseDisp + rippleDisp;
+  refractedUV += mouseDisp;
 
   // Cauchy R/G/B prismatic chromatic dispersion along curved flute walls
-  float dispScale = (0.0050 + 0.0145 * abs(nx) + 0.011 * rippleGlint) * (10.0 / fluteCount);
+  float dispScale = (0.0050 + 0.0145 * abs(nx)) * (10.0 / fluteCount);
   vec2 dispVec = vec2(dispScale, dispScale * 0.30 * nx);
 
   vec3 colR = samplePearlescentLiquid(refractedUV + dispVec, t, uSlideProgress);
@@ -302,13 +275,12 @@ void main() {
   float rb = (localX - 0.925) / 0.042;
   float leftBevel = exp(-(lb * lb));
   float rightBevel = exp(-(rb * rb));
-  vec3 bevelColor = mix(vec3(0.90, 0.92, 1.00), pearlescentSpectrum(uv.x * 0.6 + uSlideNorm * 0.4), 0.35);
-  col += bevelColor * (leftBevel * 0.19 + rightBevel * 0.12) * (0.035 + 0.50 * waveLuma + mouseGlow * 0.26);
+  vec3 bevelColor = mix(vec3(0.90, 0.92, 1.00), pearlescentSpectrum(uv.x * 0.6 + uSlideNorm * 0.4 + t * 0.08), 0.35);
+  col += bevelColor * (leftBevel * 0.19 + rightBevel * 0.12) * (0.035 + 0.50 * waveLuma + mouseGlow * 0.18);
 
-  // Cylindrical Fresnel grazing highlight & ripple glint
+  // Cylindrical Fresnel grazing highlight
   float fresnel = pow(max(1.0 - nz, 0.0001), 3.1);
-  col += bevelColor * fresnel * (0.02 + 0.14 * waveLuma + mouseGlow * 0.12);
-  col += vec3(0.95, 0.93, 1.00) * rippleGlint * (0.24 + 0.76 * fresnel + leftBevel * 0.35);
+  col += bevelColor * fresnel * (0.02 + 0.14 * waveLuma + mouseGlow * 0.08);
 
   // ACES filmic tone-mapping + 8-bit de-banding dither
   col = max(acesFilmic(col * lumaScale), obsidianBg);
@@ -331,13 +303,6 @@ precision highp float;
 ${FRAGMENT_BODY}
 `;
 
-interface ActiveRipple {
-  x: number;
-  y: number;
-  age: number;
-  active: boolean;
-}
-
 interface FlutedProgramState {
   gl: WebGLRenderingContext | WebGL2RenderingContext;
   program: WebGLProgram;
@@ -350,8 +315,6 @@ interface FlutedProgramState {
     fluteCount: WebGLUniformLocation | null;
     mouse: WebGLUniformLocation | null;
     mouseStrength: WebGLUniformLocation | null;
-    ripple0: WebGLUniformLocation | null;
-    ripple1: WebGLUniformLocation | null;
     reducedMotion: WebGLUniformLocation | null;
   };
 }
@@ -464,8 +427,6 @@ function initFlutedGL(canvas: HTMLCanvasElement): FlutedProgramState | null {
       fluteCount: gl.getUniformLocation(program, 'uFluteCount'),
       mouse: gl.getUniformLocation(program, 'uMouse'),
       mouseStrength: gl.getUniformLocation(program, 'uMouseStrength'),
-      ripple0: gl.getUniformLocation(program, 'uRipple0'),
-      ripple1: gl.getUniformLocation(program, 'uRipple1'),
       reducedMotion: gl.getUniformLocation(program, 'uReducedMotion'),
     },
   };
@@ -474,7 +435,6 @@ function initFlutedGL(canvas: HTMLCanvasElement): FlutedProgramState | null {
 export function FlutedGlassCanvas({
   slideIndex,
   totalSlides,
-  ripple,
 }: FlutedGlassCanvasProps): React.ReactElement {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -486,12 +446,6 @@ export function FlutedGlassCanvas({
   const slideSpring = useSpringRef(clampedTarget, SLIDE_SPRING_CONFIG);
   const maxSlideRef = useRef<number>(maxSlide);
 
-  const ripplesRef = useRef<[ActiveRipple, ActiveRipple]>([
-    { x: 0.5, y: 0.5, age: 0, active: false },
-    { x: 0.5, y: 0.5, age: 0, active: false },
-  ]);
-  const lastRippleIdRef = useRef<number | null>(null);
-
   useEffect(() => {
     reducedMotionRef.current = reducedMotion;
   }, [reducedMotion]);
@@ -499,24 +453,6 @@ export function FlutedGlassCanvas({
   useEffect(() => {
     maxSlideRef.current = maxSlide;
   }, [maxSlide]);
-
-  // Queue incoming click ripples (converts top-down normalized Y to WebGL bottom-up UV)
-  useEffect(() => {
-    if (!ripple || ripple.id === lastRippleIdRef.current) return;
-    lastRippleIdRef.current = ripple.id;
-
-    const clampedX = Math.min(Math.max(ripple.x, 0), 1);
-    const clampedY = 1 - Math.min(Math.max(ripple.y, 0), 1);
-
-    const [slot0] = ripplesRef.current;
-    ripplesRef.current[1] = { ...slot0 };
-    ripplesRef.current[0] = {
-      x: clampedX,
-      y: clampedY,
-      age: 0,
-      active: true,
-    };
-  }, [ripple]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -534,7 +470,7 @@ export function FlutedGlassCanvas({
     let lastTimestamp = performance.now();
     let elapsedSeconds = 0;
     let contextLost = false;
-    let fluteCount = 10;
+    let fluteCount = 11;
 
     const mouseXSpring = createSpring(0.5);
     const mouseYSpring = createSpring(0.45);
@@ -569,31 +505,15 @@ export function FlutedGlassCanvas({
       const relYTopDown = (event.clientY - rect.top) / rect.height;
 
       mouseXSpring.target = Math.min(Math.max(relX, 0), 1);
-      // Allow subtle upper-window tracking while clamping inside optical strip
       mouseYSpring.target = Math.min(Math.max(1 - relYTopDown, 0), 1);
 
       const withinHoriz = relX >= -0.05 && relX <= 1.05;
-      const withinVert = relYTopDown >= -0.85 && relYTopDown <= 1.08;
-      if (withinHoriz && withinVert) {
-        const proximity = relYTopDown < 0 ? Math.max(0.25, 1 + relYTopDown * 0.9) : 1.0;
-        mouseStrengthSpring.target = proximity;
-      } else {
-        mouseStrengthSpring.target = 0;
-      }
+      const withinVert = relYTopDown >= -0.05 && relYTopDown <= 1.05;
+      mouseStrengthSpring.target = withinHoriz && withinVert ? 1.0 : 0;
     };
 
     const handlePointerLeave = () => {
       mouseStrengthSpring.target = 0;
-    };
-
-    const handleCanvasPointerDown = (event: PointerEvent) => {
-      const rect = container.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      const x = Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 1);
-      const y = 1 - Math.min(Math.max((event.clientY - rect.top) / rect.height, 0), 1);
-      const [slot0] = ripplesRef.current;
-      ripplesRef.current[1] = { ...slot0 };
-      ripplesRef.current[0] = { x, y, age: 0, active: true };
     };
 
     const handleContextLost = (event: Event) => {
@@ -609,7 +529,6 @@ export function FlutedGlassCanvas({
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     document.addEventListener('pointerleave', handlePointerLeave);
-    canvas.addEventListener('pointerdown', handleCanvasPointerDown, { passive: true });
     canvas.addEventListener('webglcontextlost', handleContextLost);
     canvas.addEventListener('webglcontextrestored', handleContextRestored);
 
@@ -630,18 +549,6 @@ export function FlutedGlassCanvas({
       const my = stepSpring(mouseYSpring, dt, MOUSE_SPRING_CONFIG);
       const mStrength = stepSpring(mouseStrengthSpring, dt, MOUSE_SPRING_CONFIG);
 
-      // Advance active click ripples
-      const ripples = ripplesRef.current;
-      for (let i = 0; i < 2; i += 1) {
-        const rip = ripples[i];
-        if (rip.active) {
-          rip.age += dt;
-          if (rip.age >= RIPPLE_MAX_AGE) {
-            rip.active = false;
-          }
-        }
-      }
-
       const { gl, program, uniforms } = state;
       gl.useProgram(program);
       gl.uniform2f(uniforms.resolution, canvas.width, canvas.height);
@@ -651,20 +558,6 @@ export function FlutedGlassCanvas({
       gl.uniform1f(uniforms.fluteCount, fluteCount);
       gl.uniform2f(uniforms.mouse, mx, my);
       gl.uniform1f(uniforms.mouseStrength, mStrength);
-      gl.uniform4f(
-        uniforms.ripple0,
-        ripples[0].x,
-        ripples[0].y,
-        ripples[0].age,
-        ripples[0].active ? 1.0 : 0.0,
-      );
-      gl.uniform4f(
-        uniforms.ripple1,
-        ripples[1].x,
-        ripples[1].y,
-        ripples[1].age,
-        ripples[1].active ? 1.0 : 0.0,
-      );
       gl.uniform1f(uniforms.reducedMotion, reducedMotionRef.current ? 1.0 : 0.0);
 
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -677,7 +570,6 @@ export function FlutedGlassCanvas({
       resizeObserver.disconnect();
       window.removeEventListener('pointermove', handlePointerMove);
       document.removeEventListener('pointerleave', handlePointerLeave);
-      canvas.removeEventListener('pointerdown', handleCanvasPointerDown);
       canvas.removeEventListener('webglcontextlost', handleContextLost);
       canvas.removeEventListener('webglcontextrestored', handleContextRestored);
       if (state) {
